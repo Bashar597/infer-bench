@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "infer-bench"
+version = "0.1.0"
+description = "Measure how fast a small language model runs on a GPU, and compare it with the memory-bandwidth limit."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Bashar Abed" }]
+# Pinned to the versions the published results were measured with.
+dependencies = [
+  "torch==2.14.1",
+  "transformers==5.24.1",
+  "accelerate==1.16.0",
+  "numpy==2.4.6",
+  "matplotlib==3.10.0",
+  "pyyaml==6.0.5",
+]
+
+[project.optional-dependencies]
+int8 = ["bitsandbytes==0.51.0"]
+dev = ["pytest==9.2.0"]
+
+[project.scripts]
+infer-bench = "infer_bench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
