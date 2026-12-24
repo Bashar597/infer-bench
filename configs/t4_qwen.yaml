@@ -1,0 +1,17 @@
+# Qwen2.5-0.5B-Instruct on an NVIDIA T4 (free Google Colab).
+model: Qwen/Qwen2.5-0.5B-Instruct
+output_tokens: 128
+repeats: 5
+warmups: 2
+book: https://www.gutenberg.org/cache/epub/1342/pg1342.txt  # Pride and Prejudice
+bandwidth_gb_s: 320  # T4 spec sheet
+
+sweeps:
+  - backend: hf_eager
+    precisions: [fp16, fp32, int8]
+    batch_sizes: [1, 2, 4, 8, 16, 32]
+    prompt_lengths: [128, 512, 2048]
+  - backend: hf_compiled
+    precisions: [fp16]
+    batch_sizes: [1, 2, 4, 8, 16, 32]
+    prompt_lengths: [128, 512, 2048]

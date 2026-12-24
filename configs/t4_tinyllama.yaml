@@ -1,0 +1,18 @@
+# TinyLlama-1.1B-Chat on an NVIDIA T4: about twice the weights of the Qwen model.
+# Its context is 2048 tokens, prompt and answer together, so the longest prompt is 1024.
+model: TinyLlama/TinyLlama-1.1B-Chat-v1.0
+output_tokens: 128
+repeats: 5
+warmups: 2
+book: https://www.gutenberg.org/cache/epub/1342/pg1342.txt  # Pride and Prejudice
+bandwidth_gb_s: 320  # T4 spec sheet
+
+sweeps:
+  - backend: hf_eager
+    precisions: [fp16, fp32, int8]
+    batch_sizes: [1, 4, 16, 32]
+    prompt_lengths: [128, 1024]
+  - backend: hf_compiled
+    precisions: [fp16]
+    batch_sizes: [1, 4, 16, 32]
+    prompt_lengths: [128, 1024]
