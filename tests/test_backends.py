@@ -31,6 +31,17 @@ def test_compiled_backend_really_compiles_and_matches_eager(tiny_model_dir):
     assert backend.compiled_graphs() > 0
 
 
+def test_graph_count_starts_again_for_each_setting(tiny_model_dir):
+    backend = create_backend("hf_compiled")
+    backend.load(str(tiny_model_dir), "fp32")
+    counts = []
+    for length in (6, 12):
+        backend.prepare()
+        backend.generate(torch.full((1, length), 7), new_tokens=4)
+        counts.append(backend.compiled_graphs())
+    assert counts == [1, 1]
+
+
 def test_model_defaults_that_change_the_output_are_dropped(tiny_model_dir):
     """Qwen ships a repetition penalty; benchmarks here use plain greedy decoding."""
     backend = create_backend("hf_eager")

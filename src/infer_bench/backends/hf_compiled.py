@@ -25,6 +25,7 @@ class CompiledBackend(EagerBackend):
         for name in ("_compiled_call", "_last_compile_config", "_previous_max_cache_length"):
             self.model.__dict__.pop(name, None)
         torch.compiler.reset()
+        torch._dynamo.utils.counters.clear()  # reset() leaves the statistics alone
         super().prepare()
 
     def compiled_graphs(self):

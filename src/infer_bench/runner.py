@@ -1,11 +1,13 @@
 """Run the sweep: one setting at a time, saving after each."""
 
 import json
+import re
 from itertools import groupby
 from pathlib import Path
 
 import torch
 from transformers import AutoTokenizer
+from transformers.utils import cached_file
 
 from .backends import create_backend
 from .environment import describe_environment
@@ -32,6 +34,12 @@ def measure(backend, prompts, setting, repeats, warmups):
     row = summarize(timings, setting.batch_size)
     row["peak_memory_mb"] = torch.cuda.max_memory_allocated() / 1e6 if torch.cuda.is_available() else None
     return row
+
+
+def revision_from_path(path):
+    """The exact model version, which the Hugging Face cache keeps in the folder name."""
+    match = re.search(r"[/\\]snapshots[/\\]([0-9a-f]+)[/\\]", str(path))
+    return match.group(1) if match else None
 
 
 def _attempt(backend, prompts, setting, config):
@@ -78,7 +86,7 @@ def run_sweep(config, out_dir):
             "weight_bytes_per_step": bytes_read_per_step(backend.model),
             "bandwidth_gb_s": config.bandwidth_gb_s,
             "gpu": environment["gpu"],
-            "model_revision": getattr(backend.model.config, "_commit_hash", None),
+            "model_revision": revision_from_path(cached_file(config.model, "config.json")),
         }
         for setting in group:
             row = _attempt(backend, prompts, setting, config)
