@@ -1,0 +1,4 @@
+model,precision,perplexity,agreement,identical_answers,mean_matching_prefix
+Qwen/Qwen2.5-0.5B-Instruct,fp16,22.898302832351792,1.0,1.0,128.0
+Qwen/Qwen2.5-0.5B-Instruct,fp32,22.897614288303767,0.93017578125,0.8125,118.875
+Qwen/Qwen2.5-0.5B-Instruct,int8,22.96561897741457,0.2900390625,0.0,29.9375
