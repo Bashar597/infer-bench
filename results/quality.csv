@@ -2,3 +2,6 @@ model,precision,perplexity,agreement,identical_answers,mean_matching_prefix
 Qwen/Qwen2.5-0.5B-Instruct,fp16,22.898302832351792,1.0,1.0,128.0
 Qwen/Qwen2.5-0.5B-Instruct,fp32,22.897614288303767,0.93017578125,0.8125,118.875
 Qwen/Qwen2.5-0.5B-Instruct,int8,22.96561897741457,0.2900390625,0.0,29.9375
+TinyLlama/TinyLlama-1.1B-Chat-v1.0,fp16,12.834063831441462,1.0,1.0,128.0
+TinyLlama/TinyLlama-1.1B-Chat-v1.0,fp32,12.833639630909024,0.8857421875,0.875,113.0625
+TinyLlama/TinyLlama-1.1B-Chat-v1.0,int8,12.921034889421664,0.22900390625,0.0625,26.0
