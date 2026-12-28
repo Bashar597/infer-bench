@@ -22,6 +22,20 @@ STYLES = {
 FALLBACK = (MUTED, "o", ":", None)
 
 
+def longest_prompt_rows(rows):
+    """The rows of each model's own longest prompt, because context sizes differ."""
+    longest = {}
+    for r in rows:
+        longest[r["model"]] = max(r["prompt_length"], longest.get(r["model"], 0))
+    return [r for r in rows if r["prompt_length"] == longest[r["model"]]]
+
+
+def label_position(speed, limit, width, gap):
+    """Where a bar's label starts: after the bar, or after the limit line if it would cross it."""
+    start = speed + gap
+    return limit + gap if start < limit < start + width else start
+
+
 def _panels(models, width=5.6, height=4.2):
     figure, axes = plt.subplots(1, len(models), figsize=(width * len(models), height), squeeze=False)
     for ax in axes[0]:
@@ -39,12 +53,12 @@ def _save(figure, title, path):
     plt.close(figure)
 
 
-def _lines(rows, x, y, fixed, title, x_label, y_label, path):
-    """One panel per model, one line per variant, at the fixed value of the other setting."""
+def _lines(rows, x, y, title, x_label, y_label, path):
+    """One panel per model, one line per variant."""
     models = list(dict.fromkeys(r["model"] for r in rows))
     figure, axes = _panels(models)
     for ax, model in zip(axes, models):
-        chosen = [r for r in rows if r["model"] == model and all(r[k] == v for k, v in fixed.items())]
+        chosen = [r for r in rows if r["model"] == model]
         for variant in variants(chosen):
             points = sorted(
                 (r[x], r[y]) for r in chosen if (r["backend"], r["precision"]) == variant and r[y] is not None
@@ -61,10 +75,13 @@ def _lines(rows, x, y, fixed, title, x_label, y_label, path):
         ax.set_ylim(bottom=0)
         ax.yaxis.set_major_formatter(lambda value, _: f"{value:,.0f}")
         ax.grid(axis="y", color=GRID, linewidth=0.8)
-        ax.set_title(model.split("/")[-1], loc="left", color=INK, fontsize=11)
+        name = model.split("/")[-1]
+        if x != "prompt_length":
+            name += f", {chosen[0]['prompt_length']}-token prompts"
+        ax.set_title(name, loc="left", color=INK, fontsize=11)
         ax.set_xlabel(x_label, color=MUTED)
         ax.set_ylabel(y_label, color=MUTED)
-    axes[0].legend(frameon=False, labelcolor=INK)
+    axes[0].legend(facecolor="white", edgecolor="none", framealpha=1, labelcolor=INK)
     _save(figure, title, path)
 
 
@@ -85,7 +102,8 @@ def _roofline(rows, prompt_length, path):
             ax.barh(i, speed, height=0.5, color=color, hatch="///" if dash == "--" else None, edgecolor="white")
             ax.plot([limit, limit], [i - 0.36, i + 0.36], color=INK, linewidth=2.5,
                     label="Memory-bandwidth limit" if i == 0 else None)
-            ax.text(speed + max(limits) * 0.015, i, f"{speed:.0f} ({speed / limit:.0%})", va="center", color=INK, fontsize=9)
+            start = label_position(speed, limit, width=max(limits) * 0.17, gap=max(limits) * 0.015)
+            ax.text(start, i, f"{speed:.0f} ({speed / limit:.0%})", va="center", color=INK, fontsize=9)
         names = [STYLES.get((r["backend"], r["precision"]), FALLBACK)[3] or r["precision"] for r in chosen]
         ax.set_yticks(range(len(chosen)), names, color=INK)
         ax.set_ylim(len(chosen) - 0.4, -0.6)
@@ -102,13 +120,14 @@ def plot_all(out_dir):
     rows = ResultStore(out_dir / "results.csv").rows()
     charts = out_dir / "charts"
     charts.mkdir(parents=True, exist_ok=True)
-    lengths = sorted({r["prompt_length"] for r in rows})
-    short, long = lengths[0], lengths[-1]
-    _lines(rows, "batch_size", "total_tok_s", {"prompt_length": short},
-           f"Total decode throughput, {short}-token prompts", "Batch size", "Tokens per second", charts / "throughput.png")
-    _lines(rows, "prompt_length", "ttft_p50_ms", {"batch_size": 1},
-           "Time to first token at batch size 1", "Prompt length (tokens)", "Milliseconds", charts / "ttft.png")
-    _lines(rows, "batch_size", "peak_memory_mb", {"prompt_length": long},
-           f"Peak GPU memory, {long}-token prompts", "Batch size", "MB", charts / "memory.png")
+    short = min(r["prompt_length"] for r in rows)
+    short_rows = [r for r in rows if r["prompt_length"] == short]
+    single = [r for r in rows if r["batch_size"] == 1]
+    _lines(short_rows, "batch_size", "total_tok_s", "Total decode throughput", "Batch size",
+           "Tokens per second", charts / "throughput.png")
+    _lines(single, "prompt_length", "ttft_p50_ms", "Time to first token at batch size 1",
+           "Prompt length (tokens)", "Milliseconds", charts / "ttft.png")
+    _lines(longest_prompt_rows(rows), "batch_size", "peak_memory_mb", "Peak GPU memory", "Batch size",
+           "MB", charts / "memory.png")
     _roofline(rows, short, charts / "roofline.png")
     print(f"charts written to {charts}")
