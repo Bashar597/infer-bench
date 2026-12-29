@@ -82,9 +82,22 @@ Perplexity measures how surprised the model is by a real text, and lower is bett
 - **Quality:** 16 questions with 128-token answers, and perplexity on 8,192 tokens of the book.
 - **Versions:** PyTorch 2.14.1, Transformers 5.24.1, bitsandbytes 0.51.0, CUDA 13.0. The rest is in [results/env.json](results/env.json).
 
+## Does it reproduce?
+
+I ran the whole Qwen sweep again three days later, on a new Colab T4, with only the public notebook.
+
+| Qwen2.5-0.5B, FP16, 128-token prompts | First run | Repeat |
+| --- | ---: | ---: |
+| `torch.compile`, batch 1 (tok/s) | 121.8 | 121.6 |
+| `torch.compile`, batch 32 total (tok/s) | 1,802 | 1,797 |
+| Transformers, batch 1 (tok/s) | 37.3 | 35.0 |
+| Transformers, batch 32 total (tok/s) | 1,108 | 1,074 |
+
+Decode speed was within 10% of the first run for all 72 settings, with a median difference of 2.6%. Peak memory and the INT8 quality scores were the same. Time to first token was less stable: 47 of 72 settings were within 10%, and the largest difference was 25%. The repeat is in [results/repeat](results/repeat).
+
 ## Limitations
 
-- This is one type of GPU, and each model was measured in one Colab session. Colab's CPU affects the plain Transformers numbers.
+- This is one type of GPU. The tables show one Colab session per model, and only the Qwen sweep was repeated. Colab's CPU affects the plain Transformers numbers.
 - With 5 repeats, the 95th percentiles in the CSV are rough.
 - Plain Transformers varied between repeats, for example from 30 to 38 tokens/s for Qwen at batch size 1.
 - All prompts in a batch have the same length. Real traffic does not.
